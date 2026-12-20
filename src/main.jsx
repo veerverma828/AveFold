@@ -34,6 +34,44 @@ function ThemeIcon({ theme, reduced }) {
   </svg>;
 }
 
+function StrapRibbon({ spin }) {
+  const svg = useRef(null);
+  const strands = useRef([]);
+  function windRibbon(degrees) {
+    const paths = strands.current;
+    if (!paths.length) return;
+    const radians = degrees * Math.PI / 180;
+    const edges = [[], []];
+    const lines = [[], [], []];
+    for (let i = 0; i <= 80; i++) {
+      const t = i / 80;
+      const half = 12 * Math.cos(radians * t);
+      const width = Math.abs(half);
+      const y = 96 * t;
+      edges[0].push(`${13 - width},${y}`);
+      edges[1].push(`${13 + width},${y}`);
+      [-0.65, 0, 0.65].forEach((fraction, index) => lines[index].push(`${13 + fraction * half},${y}`));
+    }
+    paths[0].setAttribute('d', `M${edges[0].join(' L')} L${edges[1].reverse().join(' L')} Z`);
+    lines.forEach((line, index) => paths[index + 1].setAttribute('d', `M${line.join(' L')}`));
+  }
+  useLayoutEffect(() => {
+    strands.current = [...svg.current.querySelectorAll('path')];
+    windRibbon(spin.get());
+  }, [spin]);
+  useMotionValueEvent(spin, 'change', windRibbon);
+  return <svg ref={svg} viewBox="0 0 26 96" preserveAspectRatio="none" aria-hidden="true">
+    <defs><linearGradient id="ribbon-shade" x1="0" x2="1" y1="0" y2="0">
+      <stop offset="0" stopColor="var(--strap-edge)" /><stop offset=".35" stopColor="var(--strap)" />
+      <stop offset=".7" stopColor="var(--strap)" /><stop offset="1" stopColor="var(--strap-edge)" />
+    </linearGradient></defs>
+    <path className="ribbon-body" d="M1,0 L1,96 L25,96 L25,0 Z" />
+    <path className="ribbon-strand" d="M5,0 L5,96" />
+    <path className="ribbon-strand" d="M13,0 L13,96" />
+    <path className="ribbon-strand" d="M21,0 L21,96" />
+  </svg>;
+}
+
 async function copyText(value) {
   try {
     if (!navigator.clipboard) throw new Error('Clipboard unavailable');
@@ -203,6 +241,7 @@ function App() {
   const [pulled, setPulled] = useState(false);
   const pointerDrag = useRef(null);
   const spinDrag = useRef(null);
+  const restingSpin = useRef(0);
   const clickStart = useRef(null);
   const moved = useRef(false);
   const [flipped, setFlipped] = useState(false);
@@ -214,7 +253,8 @@ function App() {
     if (!reduced) {
       spinAngle.stop();
       const face = next ? 180 : 0;
-      const target = Math.round((spinAngle.get() - face) / 360) * 360 + face;
+      const target = face;
+      restingSpin.current = target;
       animate(spinAngle, target, { duration: 0.6, ease: [0.22, 1, 0.36, 1] });
     }
   }
@@ -335,7 +375,7 @@ function App() {
     if (reduced) return;
     if (event.target.closest('.spin-edge')) {
       spinAngle.stop();
-      spinDrag.current = { id: event.pointerId, x: event.clientX, angle: spinAngle.get() };
+      spinDrag.current = { id: event.pointerId, x: event.clientX, angle: spinAngle.get(), rest: restingSpin.current };
       event.currentTarget.setPointerCapture(event.pointerId);
       return;
     }
@@ -360,7 +400,13 @@ function App() {
     if (clickStart.current && Math.hypot(event.clientX - clickStart.current.x, event.clientY - clickStart.current.y) > 6) moved.current = true;
     const spin = spinDrag.current;
     if (spin && spin.id === event.pointerId) {
-      if (moved.current) spinAngle.set(spin.angle + (event.clientX - spin.x) * 2.8 / sceneFit.scale);
+      if (moved.current) {
+        const initial = spin.angle - spin.rest;
+        const raw = Math.sign(initial) * 540 * Math.expm1(Math.abs(initial) / 540) +
+          (event.clientX - spin.x) * 5 / sceneFit.scale;
+        const tension = Math.sign(raw) * 540 * Math.log1p(Math.abs(raw) / 540);
+        spinAngle.set(spin.rest + tension);
+      }
       return;
     }
     const grab = pointerDrag.current;
@@ -380,10 +426,10 @@ function App() {
     if (spin && spin.id === event.pointerId) {
       spinDrag.current = null;
       if (moved.current) {
-        const face = Math.round(spinAngle.get() / 180);
-        setFlipped(Math.abs(face % 2) === 1);
         setHasFlipped(true);
-        animate(spinAngle, face * 180, { type: 'spring', stiffness: 110, damping: 19, mass: 0.9 });
+        const wound = Math.abs(spinAngle.get() - spin.rest);
+        const stiffness = Math.min(240, 105 + wound / 24);
+        animate(spinAngle, spin.rest, { type: 'spring', stiffness, damping: 1.7 * Math.sqrt(stiffness), mass: 1, velocity: 0 });
       }
       return;
     }
@@ -405,7 +451,7 @@ function App() {
     </div>
     <main className="stage" style={{ '--scene-scale': sceneFit.scale, '--scene-top': `${sceneFit.top}px` }}>
     <div className="badge-scene">
-    <div className="strap-anchor" aria-hidden="true"><motion.div className="strap" style={{ transform: strapTransform, transformOrigin: '50% 0%' }} /></div>
+    <div className="strap-anchor" aria-hidden="true"><motion.div className="strap" style={{ transform: strapTransform, transformOrigin: '50% 0%' }}><StrapRibbon spin={spinAngle} /></motion.div></div>
     <div className="badge-hanger" ref={hanger}>
       <motion.div className="badge-grip" tabIndex={0} role="group" aria-label={flipped ? 'ID badge back. Press Enter or Space to flip.' : 'ID badge front. Press Enter or Space to flip.'}
         onPointerDown={startDrag} onPointerMove={moveDrag} onPointerUp={finishDrag} onPointerCancel={finishDrag}
@@ -417,10 +463,12 @@ function App() {
           }
         }}
         style={{ x: dragX, y: dragY, rotate: strapAngle, transformOrigin: '50% -12px' }}>
-      <div className="clip" aria-hidden="true"><span /><em className={pulled || reduced ? 'pull-hint hidden' : 'pull-hint'}>pull ↓</em></div>
+      <motion.div className="clip" aria-hidden="true" style={{ x: '-50%', rotateY: reduced ? 0 : spinAngle }}><span /><em className={pulled || reduced ? 'pull-hint hidden' : 'pull-hint'}>pull ↓</em></motion.div>
       <span className="spin-edge spin-left" aria-hidden="true" />
       <span className="spin-edge spin-right" aria-hidden="true" />
       <motion.div className={`badge-faces${flipped ? ' flipped' : ''}`} style={{ rotateY: reduced ? 0 : spinAngle }}>
+      <div className="card-edge edge-left" aria-hidden="true" /><div className="card-edge edge-right" aria-hidden="true" />
+      <div className="card-edge edge-top" aria-hidden="true" /><div className="card-edge edge-bottom" aria-hidden="true" />
       <article className="profile-card badge-front" aria-labelledby="profile-name" inert={flipped} aria-hidden={flipped}>
         <div className="availability"><span className="status-dot" aria-hidden="true" />{profile.status}<IstClock /></div>
         <Avatar />
