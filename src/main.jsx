@@ -208,9 +208,12 @@ function App() {
   const [hasFlipped, setHasFlipped] = useState(false);
   function flipBadge() { setHasFlipped(true); setFlipped(value => !value); }
   const hanger = useRef(null);
+  const [mobileStrap, setMobileStrap] = useState(64);
   const dragX = useMotionValue(0);
   const dragY = useMotionValue(0);
-  const strapHeight = useMotionValue(window.matchMedia('(max-width: 480px), (max-height: 650px)').matches ? 48 : 96);
+  const getStrapHeight = () => window.matchMedia('(max-width: 480px)').matches ? mobileStrap :
+    window.matchMedia('(max-height: 650px)').matches ? 48 : 96;
+  const strapHeight = useMotionValue(getStrapHeight());
   const strapAngle = useMotionValue(0);
   const strapTransform = useMotionValue('rotate(0deg) scaleY(1)');
   function updateStrap() {
@@ -226,11 +229,23 @@ function App() {
   useMotionValueEvent(strapHeight, 'change', updateStrap);
   useEffect(() => {
     const query = window.matchMedia('(max-width: 480px), (max-height: 650px)');
-    const update = () => strapHeight.set(query.matches ? 48 : 96);
+    const update = () => strapHeight.set(getStrapHeight());
     query.addEventListener('change', update);
     update();
     return () => query.removeEventListener('change', update);
-  }, [strapHeight]);
+  }, [strapHeight, mobileStrap]);
+  useLayoutEffect(() => {
+    const fitMobile = () => {
+      if (window.innerWidth <= 480 && hanger.current) {
+        setMobileStrap(Math.max(64, Math.floor((window.innerHeight - hanger.current.offsetHeight) / 2) - 12));
+      }
+    };
+    fitMobile();
+    const observer = new ResizeObserver(fitMobile);
+    if (hanger.current) observer.observe(hanger.current);
+    window.addEventListener('resize', fitMobile);
+    return () => { observer.disconnect(); window.removeEventListener('resize', fitMobile); };
+  }, []);
   const themeButton = useRef(null);
   const timer = useRef(null);
   const reduced = useReducedMotion();
@@ -348,7 +363,7 @@ function App() {
       <button className="palette-trigger" type="button" aria-label="Open command palette" aria-haspopup="dialog" onClick={() => setPaletteOpen(true)}><kbd>Ctrl K</kbd><span className="touch-command"><Icon name="command" /></span></button>
       <button ref={themeButton} className="theme-toggle" type="button" aria-label="Light theme" aria-pressed={theme === 'light'} onClick={toggleTheme}><ThemeIcon theme={theme} reduced={reduced} /></button>
     </div>
-    <main className="stage">
+    <main className="stage" style={{ '--mobile-strap-height': `${mobileStrap}px` }}>
     <div className="strap-anchor" aria-hidden="true"><motion.div className="strap" style={{ transform: strapTransform, transformOrigin: '50% 0%' }} /></div>
     <div className="badge-hanger" ref={hanger}>
       <motion.div className="badge-grip" tabIndex={0} role="group" aria-label={flipped ? 'ID badge back. Press Enter or Space to flip.' : 'ID badge front. Press Enter or Space to flip.'}

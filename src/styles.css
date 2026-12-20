@@ -268,6 +268,23 @@ button:active { transform: scale(.98); }
   .identity, .skills, .actions { margin-top: 10px; }
   .actions { padding-top: 8px; }
 }
+@media (max-width: 480px) {
+  .stage { padding: 0 20px 12px; }
+  .page-controls { top: max(12px, env(safe-area-inset-top)); right: max(12px, env(safe-area-inset-right)); gap: 6px; }
+  .strap-anchor { height: var(--mobile-strap-height, 64px); }
+  .badge-hanger { width: min(310px, 100%); }
+  .profile-card { padding: 24px 18px 18px; border-radius: 24px; }
+  .avatar { height: clamp(48px, calc(100dvh - 505px), 190px); margin-top: 12px; border-radius: 15px; }
+  .identity { margin-top: 14px; }
+  h1 { font-size: 30px; }
+  .skills { margin-top: 12px; }
+  .actions { margin-top: 14px; padding-top: 12px; }
+  .portfolio-link { margin-top: 2px; }
+  .badge-back { padding-bottom: 54px; }
+  .badge-signature { bottom: 18px; left: 18px; right: 18px; }
+  .back-bio { margin: 16px 0; font-size: 18px; }
+  .qr-tile { width: 144px; }
+}
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
   button:active { transform: none; }
