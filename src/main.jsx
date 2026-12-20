@@ -237,8 +237,8 @@ function App() {
     const fitMobile = () => {
       if (window.innerWidth <= 480 && hanger.current) {
         const height = 108 + hanger.current.offsetHeight;
-        const scale = Math.min(1, (window.innerWidth - 24) / 340, Math.max(1, window.innerHeight - 80) / height);
-        const top = Math.max(68, Math.floor((window.innerHeight - height * scale) / 2));
+        const scale = Math.min(1, (window.innerWidth - 24) / 340, Math.max(1, window.innerHeight - 16) / height);
+        const top = 0;
         setSceneFit(previous => previous.scale === scale && previous.top === top ? previous : { scale, top });
       }
     };

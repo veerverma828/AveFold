@@ -271,7 +271,7 @@ button:active { transform: scale(.98); }
   .page-controls { top: max(12px, env(safe-area-inset-top)); right: max(12px, env(safe-area-inset-right)); gap: 6px; }
   .badge-scene {
     position: absolute;
-    top: var(--scene-top, 68px);
+    top: var(--scene-top, 0px);
     left: 50%;
     width: 340px;
     transform: translateX(-50%) scale(var(--scene-scale, 1));
