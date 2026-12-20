@@ -234,6 +234,41 @@ function CommandPalette({ actions, onClose }) {
   </dialog>;
 }
 
+function RotateCursor() {
+  const cursor = useRef(null);
+  useEffect(() => {
+    const element = cursor.current;
+    const fine = window.matchMedia('(hover: hover) and (pointer: fine)');
+    const hide = () => element.classList.remove('visible');
+    const move = (event) => {
+      if (!fine.matches || event.pointerType !== 'mouse' || event.buttons || !event.target.closest?.('.spin-edge')) {
+        hide();
+        return;
+      }
+      element.style.transform = `translate3d(${event.clientX}px, ${event.clientY}px, 0)`;
+      element.classList.add('visible');
+    };
+    document.addEventListener('pointermove', move);
+    document.addEventListener('pointerdown', hide);
+    document.documentElement.addEventListener('pointerleave', hide);
+    window.addEventListener('blur', hide);
+    fine.addEventListener('change', hide);
+    return () => {
+      document.removeEventListener('pointermove', move);
+      document.removeEventListener('pointerdown', hide);
+      document.documentElement.removeEventListener('pointerleave', hide);
+      window.removeEventListener('blur', hide);
+      fine.removeEventListener('change', hide);
+    };
+  }, []);
+  return <div ref={cursor} className="rotate-cursor" aria-hidden="true">
+    <svg viewBox="0 0 32 32" fill="none">
+      <circle cx="16" cy="16" r="11" />
+      <path d="M12 12a5.7 5.7 0 0 1 9.6 4M21.6 12.5v4h-4M20 20a5.7 5.7 0 0 1-9.6-4M10.4 19.5v-4h4" />
+    </svg>
+  </div>;
+}
+
 function App() {
   const [theme, setTheme] = useState(() => document.documentElement.dataset.theme);
   const [toast, setToast] = useState('');
@@ -501,6 +536,7 @@ function App() {
     </div>
     </div>
     </main>
+    <RotateCursor />
     {paletteOpen && <CommandPalette actions={commands} onClose={() => setPaletteOpen(false)} />}
     <div className={`toast${toast ? ' visible' : ''}`} role="status" aria-live="polite" aria-atomic="true">{toast && <><Icon name="check" />{toast}</>}</div>
   </>;

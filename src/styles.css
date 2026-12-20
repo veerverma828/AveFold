@@ -146,7 +146,39 @@ button:focus-visible, a:focus-visible, input:focus-visible { outline: 2px solid 
   top: 12px;
   bottom: 0;
   width: 16px;
-  cursor: url("./rotate-cursor.svg") 16 16, ew-resize;
+  cursor: ew-resize;
+}
+@media (hover: hover) and (pointer: fine) {
+  .spin-edge { cursor: none; }
+}
+.rotate-cursor {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 1000;
+  pointer-events: none;
+  opacity: 0;
+  color: #eee7d7;
+}
+:root[data-theme='light'] .rotate-cursor { color: #1a1a1c; }
+.rotate-cursor svg {
+  display: block;
+  width: 32px;
+  height: 32px;
+  margin: -16px;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transform: scale(.75);
+  transition: transform 160ms ease-out;
+  filter: drop-shadow(0 0 4px rgba(238, 231, 215, .65));
+}
+:root[data-theme='light'] .rotate-cursor svg { filter: drop-shadow(0 1px 2px rgba(26, 26, 28, .25)); }
+.rotate-cursor.visible { opacity: 1; }
+.rotate-cursor.visible svg { transform: scale(1); }
+@media (prefers-reduced-motion: reduce) {
+  .rotate-cursor svg { transition: none; }
 }
 .spin-left { left: 0; }
 .spin-right { right: 0; }
