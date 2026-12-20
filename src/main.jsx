@@ -208,11 +208,10 @@ function App() {
   const [hasFlipped, setHasFlipped] = useState(false);
   function flipBadge() { setHasFlipped(true); setFlipped(value => !value); }
   const hanger = useRef(null);
-  const [mobileStrap, setMobileStrap] = useState(64);
+  const [sceneFit, setSceneFit] = useState({ scale: 1, top: 0 });
   const dragX = useMotionValue(0);
   const dragY = useMotionValue(0);
-  const getStrapHeight = () => window.matchMedia('(max-width: 480px)').matches ? mobileStrap :
-    window.matchMedia('(max-height: 650px)').matches ? 48 : 96;
+  const getStrapHeight = () => window.matchMedia('(min-width: 481px) and (max-height: 650px)').matches ? 48 : 96;
   const strapHeight = useMotionValue(getStrapHeight());
   const strapAngle = useMotionValue(0);
   const strapTransform = useMotionValue('rotate(0deg) scaleY(1)');
@@ -228,16 +227,19 @@ function App() {
   useMotionValueEvent(dragY, 'change', updateStrap);
   useMotionValueEvent(strapHeight, 'change', updateStrap);
   useEffect(() => {
-    const query = window.matchMedia('(max-width: 480px), (max-height: 650px)');
+    const query = window.matchMedia('(min-width: 481px) and (max-height: 650px)');
     const update = () => strapHeight.set(getStrapHeight());
     query.addEventListener('change', update);
     update();
     return () => query.removeEventListener('change', update);
-  }, [strapHeight, mobileStrap]);
+  }, [strapHeight]);
   useLayoutEffect(() => {
     const fitMobile = () => {
       if (window.innerWidth <= 480 && hanger.current) {
-        setMobileStrap(Math.max(64, Math.floor((window.innerHeight - hanger.current.offsetHeight) / 2) - 12));
+        const height = 108 + hanger.current.offsetHeight;
+        const scale = Math.min(1, (window.innerWidth - 24) / 340, Math.max(1, window.innerHeight - 80) / height);
+        const top = Math.max(68, Math.floor((window.innerHeight - height * scale) / 2));
+        setSceneFit(previous => previous.scale === scale && previous.top === top ? previous : { scale, top });
       }
     };
     fitMobile();
@@ -322,10 +324,11 @@ function App() {
     const topX = anchor.left + anchor.width / 2;
     const topY = anchor.top;
     const angle = strapAngle.get() * Math.PI / 180;
-    const dx = event.clientX - topX - dragX.get();
-    const dy = event.clientY - topY - strapHeight.get() - dragY.get();
+    const scale = window.innerWidth <= 480 ? sceneFit.scale : 1;
+    const dx = (event.clientX - topX) / scale - dragX.get();
+    const dy = (event.clientY - topY) / scale - strapHeight.get() - dragY.get();
     pointerDrag.current = {
-      id: event.pointerId, startY: event.clientY, topX, topY,
+      id: event.pointerId, startY: event.clientY, topX, topY, scale,
       gx: Math.cos(angle) * dx + Math.sin(angle) * dy,
       gy: -Math.sin(angle) * dx + Math.cos(angle) * dy,
     };
@@ -336,8 +339,8 @@ function App() {
     if (clickStart.current && Math.hypot(event.clientX - clickStart.current.x, event.clientY - clickStart.current.y) > 6) moved.current = true;
     const grab = pointerDrag.current;
     if (!grab || grab.id !== event.pointerId) return;
-    const px = event.clientX - grab.topX;
-    const py = event.clientY - grab.topY;
+    const px = (event.clientX - grab.topX) / grab.scale;
+    const py = (event.clientY - grab.topY) / grab.scale;
     const length = Math.max(1, Math.sqrt(Math.max(0, px * px + py * py - grab.gx * grab.gx)) - grab.gy);
     const angle = Math.atan2(py, px) - Math.atan2(length + grab.gy, grab.gx);
     dragX.set(-Math.sin(angle) * length);
@@ -363,7 +366,8 @@ function App() {
       <button className="palette-trigger" type="button" aria-label="Open command palette" aria-haspopup="dialog" onClick={() => setPaletteOpen(true)}><kbd>Ctrl K</kbd><span className="touch-command"><Icon name="command" /></span></button>
       <button ref={themeButton} className="theme-toggle" type="button" aria-label="Light theme" aria-pressed={theme === 'light'} onClick={toggleTheme}><ThemeIcon theme={theme} reduced={reduced} /></button>
     </div>
-    <main className="stage" style={{ '--mobile-strap-height': `${mobileStrap}px` }}>
+    <main className="stage" style={{ '--scene-scale': sceneFit.scale, '--scene-top': `${sceneFit.top}px` }}>
+    <div className="badge-scene">
     <div className="strap-anchor" aria-hidden="true"><motion.div className="strap" style={{ transform: strapTransform, transformOrigin: '50% 0%' }} /></div>
     <div className="badge-hanger" ref={hanger}>
       <motion.div className="badge-grip" tabIndex={0} role="group" aria-label={flipped ? 'ID badge back. Press Enter or Space to flip.' : 'ID badge front. Press Enter or Space to flip.'}
@@ -404,6 +408,7 @@ function App() {
       </section>
       </div>
       </motion.div>
+    </div>
     </div>
     </main>
     {paletteOpen && <CommandPalette actions={commands} onClose={() => setPaletteOpen(false)} />}
