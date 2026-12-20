@@ -202,15 +202,27 @@ function App() {
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [pulled, setPulled] = useState(false);
   const pointerDrag = useRef(null);
+  const spinDrag = useRef(null);
   const clickStart = useRef(null);
   const moved = useRef(false);
   const [flipped, setFlipped] = useState(false);
   const [hasFlipped, setHasFlipped] = useState(false);
-  function flipBadge() { setHasFlipped(true); setFlipped(value => !value); }
+  function flipBadge() {
+    setHasFlipped(true);
+    const next = !flipped;
+    setFlipped(next);
+    if (!reduced) {
+      spinAngle.stop();
+      const face = next ? 180 : 0;
+      const target = Math.round((spinAngle.get() - face) / 360) * 360 + face;
+      animate(spinAngle, target, { duration: 0.6, ease: [0.22, 1, 0.36, 1] });
+    }
+  }
   const hanger = useRef(null);
   const [sceneFit, setSceneFit] = useState({ scale: 1, top: 0 });
   const dragX = useMotionValue(0);
   const dragY = useMotionValue(0);
+  const spinAngle = useMotionValue(0);
   const strapHeight = useMotionValue(96);
   const strapAngle = useMotionValue(0);
   const strapTransform = useMotionValue('rotate(0deg) scaleY(1)');
@@ -321,6 +333,12 @@ function App() {
     clickStart.current = { x: event.clientX, y: event.clientY };
     moved.current = false;
     if (reduced) return;
+    if (event.target.closest('.spin-edge')) {
+      spinAngle.stop();
+      spinDrag.current = { id: event.pointerId, x: event.clientX, angle: spinAngle.get() };
+      event.currentTarget.setPointerCapture(event.pointerId);
+      return;
+    }
     dragX.stop();
     dragY.stop();
     const anchor = document.querySelector('.strap-anchor').getBoundingClientRect();
@@ -340,6 +358,11 @@ function App() {
 
   function moveDrag(event) {
     if (clickStart.current && Math.hypot(event.clientX - clickStart.current.x, event.clientY - clickStart.current.y) > 6) moved.current = true;
+    const spin = spinDrag.current;
+    if (spin && spin.id === event.pointerId) {
+      if (moved.current) spinAngle.set(spin.angle + (event.clientX - spin.x) * 2.8 / sceneFit.scale);
+      return;
+    }
     const grab = pointerDrag.current;
     if (!grab || grab.id !== event.pointerId) return;
     const px = (event.clientX - grab.topX) / grab.scale;
@@ -353,6 +376,17 @@ function App() {
   function finishDrag(event) {
     clickStart.current = null;
     if (event.type === 'pointercancel') moved.current = true;
+    const spin = spinDrag.current;
+    if (spin && spin.id === event.pointerId) {
+      spinDrag.current = null;
+      if (moved.current) {
+        const face = Math.round(spinAngle.get() / 180);
+        setFlipped(Math.abs(face % 2) === 1);
+        setHasFlipped(true);
+        animate(spinAngle, face * 180, { type: 'spring', stiffness: 110, damping: 19, mass: 0.9 });
+      }
+      return;
+    }
     const grab = pointerDrag.current;
     if (!grab || grab.id !== event.pointerId) return;
     pointerDrag.current = null;
@@ -384,7 +418,9 @@ function App() {
         }}
         style={{ x: dragX, y: dragY, rotate: strapAngle, transformOrigin: '50% -12px' }}>
       <div className="clip" aria-hidden="true"><span /><em className={pulled || reduced ? 'pull-hint hidden' : 'pull-hint'}>pull ↓</em></div>
-      <div className={`badge-faces${flipped ? ' flipped' : ''}`}>
+      <span className="spin-edge spin-left" aria-hidden="true" />
+      <span className="spin-edge spin-right" aria-hidden="true" />
+      <motion.div className={`badge-faces${flipped ? ' flipped' : ''}`} style={{ rotateY: reduced ? 0 : spinAngle }}>
       <article className="profile-card badge-front" aria-labelledby="profile-name" inert={flipped} aria-hidden={flipped}>
         <div className="availability"><span className="status-dot" aria-hidden="true" />{profile.status}<IstClock /></div>
         <Avatar />
@@ -409,7 +445,7 @@ function App() {
         </div>
         <p className="badge-signature">Authorised: Full Stack + Gen AI.</p>
       </section>
-      </div>
+      </motion.div>
       </motion.div>
     </div>
     </div>

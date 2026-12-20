@@ -127,22 +127,29 @@ button:focus-visible, a:focus-visible, input:focus-visible { outline: 2px solid 
   margin-top: 12px;
   transform-origin: 50% -12px;
 }
-.badge-grip { position: relative; touch-action: none !important; user-select: none; -webkit-user-select: none; cursor: grab; }
+.badge-grip { position: relative; perspective: 1100px; touch-action: none !important; user-select: none; -webkit-user-select: none; cursor: grab; }
 .badge-grip:active, .badge-grip:active .avatar, .badge-grip:active .clip { cursor: grabbing; }
 .badge-grip :is(button, a, input, select, textarea, [role='button']),
 .badge-grip:active :is(button, a, input, select, textarea, [role='button']) { cursor: pointer; }
 .badge-grip:focus-visible { outline: 2px solid var(--accent); outline-offset: 5px; border-radius: 28px; }
-.badge-faces { display: grid; perspective: 1100px; }
+.badge-faces { display: grid; transform-style: preserve-3d; }
+.spin-edge {
+  position: absolute;
+  z-index: 2;
+  top: 12px;
+  bottom: 0;
+  width: 16px;
+  cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24'%3E%3Cpath d='M19 8a8 8 0 1 0 1 7M19 3v6h-6' fill='none' stroke='white' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cpath d='M19 8a8 8 0 1 0 1 7M19 3v6h-6' fill='none' stroke='%23222222' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") 12 12, ew-resize;
+}
+.spin-left { left: 0; }
+.spin-right { right: 0; }
 .badge-front, .badge-back {
   grid-area: 1 / 1;
   backface-visibility: hidden;
   -webkit-backface-visibility: hidden;
-  transition: transform .6s cubic-bezier(.22, 1, .36, 1);
 }
 .badge-front { transform: rotateY(0deg); }
 .badge-back { transform: rotateY(180deg); }
-.flipped .badge-front { transform: rotateY(-180deg); }
-.flipped .badge-back { transform: rotateY(0deg); }
 .badge-back { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding-bottom: 64px; }
 .qr-tile { display: grid; place-items: center; width: 168px; max-width: 100%; aspect-ratio: 1; padding: 12px; border-radius: 18px; background: #eee7d7; }
 .qr-tile img { display: block; width: 100%; height: auto; }
@@ -266,6 +273,7 @@ button:active { transform: scale(.98); }
 .theme-fade, .theme-fade body, .theme-fade .profile-card, .theme-fade .stage, .theme-fade button { transition: color 180ms ease, background-color 180ms ease, border-color 180ms ease; }
 
 @media (prefers-reduced-motion: reduce) {
+  .spin-edge { display: none; }
   .badge-grip, .badge-grip .avatar, .badge-grip .clip { cursor: default; }
   *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
   button:active { transform: none; }
