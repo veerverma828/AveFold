@@ -211,8 +211,7 @@ function App() {
   const [sceneFit, setSceneFit] = useState({ scale: 1, top: 0 });
   const dragX = useMotionValue(0);
   const dragY = useMotionValue(0);
-  const getStrapHeight = () => window.matchMedia('(min-width: 481px) and (max-height: 650px)').matches ? 48 : 96;
-  const strapHeight = useMotionValue(getStrapHeight());
+  const strapHeight = useMotionValue(96);
   const strapAngle = useMotionValue(0);
   const strapTransform = useMotionValue('rotate(0deg) scaleY(1)');
   function updateStrap() {
@@ -226,27 +225,31 @@ function App() {
   useMotionValueEvent(dragX, 'change', updateStrap);
   useMotionValueEvent(dragY, 'change', updateStrap);
   useMotionValueEvent(strapHeight, 'change', updateStrap);
-  useEffect(() => {
-    const query = window.matchMedia('(min-width: 481px) and (max-height: 650px)');
-    const update = () => strapHeight.set(getStrapHeight());
-    query.addEventListener('change', update);
-    update();
-    return () => query.removeEventListener('change', update);
-  }, [strapHeight]);
   useLayoutEffect(() => {
-    const fitMobile = () => {
-      if (window.innerWidth <= 480 && hanger.current) {
-        const height = 108 + hanger.current.offsetHeight;
-        const scale = Math.min(1, (window.innerWidth - 24) / 340, Math.max(1, window.innerHeight - 16) / height);
-        const top = 0;
-        setSceneFit(previous => previous.scale === scale && previous.top === top ? previous : { scale, top });
+    const fitScene = () => {
+      if (!hanger.current) return;
+      const width = document.documentElement.clientWidth;
+      const viewportHeight = window.visualViewport?.height ?? window.innerHeight;
+      const height = 108 + hanger.current.offsetHeight;
+      let top = 0;
+      let scale = Math.min(1, Math.max(1, width - 24) / 340, Math.max(1, viewportHeight - 16) / height);
+      // Reserve a control row only on exceptionally short, narrow screens.
+      if (108 * scale < 60 && width / 2 + 170 * scale > width - 120) {
+        top = 60;
+        scale = Math.min(scale, Math.max(1, viewportHeight - top - 16) / height);
       }
+      setSceneFit(previous => previous.scale === scale && previous.top === top ? previous : { scale, top });
     };
-    fitMobile();
-    const observer = new ResizeObserver(fitMobile);
+    fitScene();
+    const observer = new ResizeObserver(fitScene);
     if (hanger.current) observer.observe(hanger.current);
-    window.addEventListener('resize', fitMobile);
-    return () => { observer.disconnect(); window.removeEventListener('resize', fitMobile); };
+    window.addEventListener('resize', fitScene);
+    window.visualViewport?.addEventListener('resize', fitScene);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener('resize', fitScene);
+      window.visualViewport?.removeEventListener('resize', fitScene);
+    };
   }, []);
   const themeButton = useRef(null);
   const timer = useRef(null);
@@ -324,7 +327,7 @@ function App() {
     const topX = anchor.left + anchor.width / 2;
     const topY = anchor.top;
     const angle = strapAngle.get() * Math.PI / 180;
-    const scale = window.innerWidth <= 480 ? sceneFit.scale : 1;
+    const scale = sceneFit.scale;
     const dx = (event.clientX - topX) / scale - dragX.get();
     const dy = (event.clientY - topY) / scale - strapHeight.get() - dragY.get();
     pointerDrag.current = {
