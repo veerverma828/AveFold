@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 28 28" fill="none">
+  <defs>
+    <g id="rotate" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M14 4c-4 0-7 4.5-7 10s3 10 7 10 7-4.5 7-10-3-10-7-10Z" stroke-dasharray="2 3"/>
+      <path d="M3 13c0-2 4.9-3.5 11-3.5S25 11 25 13c0 1.7-3.4 3.1-8 3.4M6 10l-3 3 3 2M22 13l3 0 0-3"/>
+    </g>
+  </defs>
+  <use href="#rotate" stroke="#fff" stroke-width="3.5"/>
+  <use href="#rotate" stroke="#242424" stroke-width="1.6"/>
+</svg>
