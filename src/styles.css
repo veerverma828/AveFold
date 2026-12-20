@@ -127,7 +127,10 @@ button:focus-visible, a:focus-visible, input:focus-visible { outline: 2px solid 
   margin-top: 12px;
   transform-origin: 50% -12px;
 }
-.badge-grip { position: relative; touch-action: none !important; user-select: none; -webkit-user-select: none; }
+.badge-grip { position: relative; touch-action: none !important; user-select: none; -webkit-user-select: none; cursor: grab; }
+.badge-grip:active, .badge-grip:active .avatar, .badge-grip:active .clip { cursor: grabbing; }
+.badge-grip :is(button, a, input, select, textarea, [role='button']),
+.badge-grip:active :is(button, a, input, select, textarea, [role='button']) { cursor: pointer; }
 .badge-grip:focus-visible { outline: 2px solid var(--accent); outline-offset: 5px; border-radius: 28px; }
 .badge-faces { display: grid; perspective: 1100px; }
 .badge-front, .badge-back {
@@ -152,7 +155,6 @@ button:focus-visible, a:focus-visible, input:focus-visible { outline: 2px solid 
 .back-contacts a:hover { opacity: .8; }
 .badge-signature { position: absolute; bottom: 28px; left: 24px; right: 24px; margin: 0; padding-top: 14px; border-top: 1px dashed var(--line); }
 .badge-grip .avatar { cursor: grab; }
-.badge-grip:active .avatar { cursor: grabbing; }
 .clip {
   position: absolute;
   z-index: 1;
@@ -264,6 +266,7 @@ button:active { transform: scale(.98); }
 .theme-fade, .theme-fade body, .theme-fade .profile-card, .theme-fade .stage, .theme-fade button { transition: color 180ms ease, background-color 180ms ease, border-color 180ms ease; }
 
 @media (prefers-reduced-motion: reduce) {
+  .badge-grip, .badge-grip .avatar, .badge-grip .clip { cursor: default; }
   *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
   button:active { transform: none; }
   .badge-front, .badge-back, .flipped .badge-front, .flipped .badge-back { transform: none; transition: opacity .2s ease !important; }
