@@ -401,7 +401,7 @@ function App() {
     { id: 'theme', label: 'Toggle theme', icon: 'command', run: toggleTheme },
     { id: 'hire', label: 'Hire Veer', icon: 'external', children: [
       { id: 'hire-email', label: 'Email', icon: 'external', run: () => { window.location.href = `mailto:${profile.email}?subject=${encodeURIComponent("Let's talk")}`; } },
-      { id: 'hire-whatsapp', label: 'WhatsApp', icon: 'external', run: () => window.open(`https://wa.me/7983773466?text=${encodeURIComponent('Hi Veer, I saw your profile card.')}`, '_blank', 'noopener,noreferrer') },
+      { id: 'hire-whatsapp', label: 'WhatsApp', icon: 'external', run: () => window.open(`https://wa.me/917983773466?text=${encodeURIComponent('Hi Veer, I saw your profile card.')}`, '_blank', 'noopener,noreferrer') },
     ] },
   ];
 
