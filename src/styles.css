@@ -146,7 +146,7 @@ button:focus-visible, a:focus-visible, input:focus-visible { outline: 2px solid 
   top: 12px;
   bottom: 0;
   width: 16px;
-  cursor: url("./rotate-cursor.svg") 14 14, ew-resize;
+  cursor: url("./rotate-cursor.svg") 16 16, ew-resize;
 }
 .spin-left { left: 0; }
 .spin-right { right: 0; }
