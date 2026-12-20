@@ -157,6 +157,13 @@ button:focus-visible, a:focus-visible, input:focus-visible { outline: 2px solid 
 }
 .badge-front { transform: translateZ(3px); }
 .badge-back { transform: rotateY(180deg) translateZ(3px); }
+@media (prefers-reduced-motion: no-preference) {
+  .badge-grip:has(.badge-faces.is-settled) { perspective: none; }
+  .badge-faces.is-settled { transform-style: flat; }
+  .is-settled .badge-front, .is-settled .badge-back { transform: none; backface-visibility: visible; }
+  .is-settled:not(.flipped) .badge-back, .is-settled.flipped .badge-front { visibility: hidden; }
+  .is-settled .card-edge { display: none; }
+}
 .badge-back { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding-bottom: 64px; }
 .qr-tile { display: grid; place-items: center; width: 168px; max-width: 100%; aspect-ratio: 1; padding: 12px; border-radius: 18px; background: #eee7d7; }
 .qr-tile img { display: block; width: 100%; height: auto; }

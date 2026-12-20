@@ -245,6 +245,7 @@ function App() {
   const clickStart = useRef(null);
   const moved = useRef(false);
   const [flipped, setFlipped] = useState(false);
+  const [spinSettled, setSpinSettled] = useState(true);
   const [hasFlipped, setHasFlipped] = useState(false);
   function flipBadge() {
     setHasFlipped(true);
@@ -252,10 +253,11 @@ function App() {
     setFlipped(next);
     if (!reduced) {
       spinAngle.stop();
+      setSpinSettled(false);
       const face = next ? 180 : 0;
       const target = face;
       restingSpin.current = target;
-      animate(spinAngle, target, { duration: 0.6, ease: [0.22, 1, 0.36, 1] });
+      animate(spinAngle, target, { duration: 0.6, ease: [0.22, 1, 0.36, 1], onComplete: () => setSpinSettled(true) });
     }
   }
   const hanger = useRef(null);
@@ -401,6 +403,7 @@ function App() {
     const spin = spinDrag.current;
     if (spin && spin.id === event.pointerId) {
       if (moved.current) {
+        if (!spin.started) { spin.started = true; setSpinSettled(false); }
         const initial = spin.angle - spin.rest;
         const raw = Math.sign(initial) * 540 * Math.expm1(Math.abs(initial) / 540) +
           (event.clientX - spin.x) * 5 / sceneFit.scale;
@@ -429,7 +432,7 @@ function App() {
         setHasFlipped(true);
         const wound = Math.abs(spinAngle.get() - spin.rest);
         const stiffness = Math.min(240, 105 + wound / 24);
-        animate(spinAngle, spin.rest, { type: 'spring', stiffness, damping: 1.7 * Math.sqrt(stiffness), mass: 1, velocity: 0 });
+        animate(spinAngle, spin.rest, { type: 'spring', stiffness, damping: 1.7 * Math.sqrt(stiffness), mass: 1, velocity: 0, onComplete: () => setSpinSettled(true) });
       }
       return;
     }
@@ -466,7 +469,7 @@ function App() {
       <motion.div className="clip" aria-hidden="true" style={{ x: '-50%', rotateY: reduced ? 0 : spinAngle }}><span /><em className={pulled || reduced ? 'pull-hint hidden' : 'pull-hint'}>pull ↓</em></motion.div>
       <span className="spin-edge spin-left" aria-hidden="true" />
       <span className="spin-edge spin-right" aria-hidden="true" />
-      <motion.div className={`badge-faces${flipped ? ' flipped' : ''}`} style={{ rotateY: reduced ? 0 : spinAngle }}>
+      <motion.div className={`badge-faces${flipped ? ' flipped' : ''}${spinSettled ? ' is-settled' : ''}`} style={{ rotateY: reduced || spinSettled ? 0 : spinAngle }}>
       <div className="card-edge edge-left" aria-hidden="true" /><div className="card-edge edge-right" aria-hidden="true" />
       <div className="card-edge edge-top" aria-hidden="true" /><div className="card-edge edge-bottom" aria-hidden="true" />
       <article className="profile-card badge-front" aria-labelledby="profile-name" inert={flipped} aria-hidden={flipped}>
